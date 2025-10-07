@@ -1,0 +1,81 @@
+// قاعدة بيانات الموظفين - كل موظف مُفرد (نفس البيانات المحدثة)
+const employeesData = [
+    { id: "ayman_saoud", name: "أيمن سعود", initialSalary: 34000, deductionPer60Min: 370, performanceBonus: 4000, performanceDeductionRate: 0.25 },
+    { id: "hamama_fouad", name: "حمامة فؤاد", initialSalary: 34000, deductionPer60Min: 370, performanceBonus: 4000, performanceDeductionRate: 0.25 },
+    { id: "nassim_selmani", name: "الأستاذ نسيم سلماني", initialSalary: 49000, deductionPer60Min: 355, performanceBonus: 2000, performanceDeductionRate: 0.25 },
+    { id: "ibrahim_louayel", name: "الأستاذ إبراهيم لوعيل", initialSalary: 45000, deductionPer60Min: 333, performanceBonus: 2000, performanceDeductionRate: 0.25 },
+    { id: "ahmad_hajj_ammar", name: "الأستاذ أحمد حاج عمار", initialSalary: 15000, deductionPer60Min: 325, performanceBonus: 1000, performanceDeductionRate: 0.25 },
+    { id: "bashir_wagadi", name: "الأستاذ بشير وقادي", initialSalary: 15000, deductionPer60Min: 325, performanceBonus: 1000, performanceDeductionRate: 0.25 },
+    { id: "ismail_douim", name: "الأستاذ إسماعيل دويم", initialSalary: 15000, deductionPer60Min: 325, performanceBonus: 1000, performanceDeductionRate: 0.25 },
+    { id: "mohamed_badida", name: "الأستاذ محمد بديدة", initialSalary: 15000, deductionPer60Min: 325, performanceBonus: 2000, performanceDeductionRate: 0.25 },
+    { id: "othman_abassi", name: "الأستاذ عثمان عباسي", initialSalary: 30000, deductionPer60Min: 210, performanceBonus: 5000, performanceDeductionRate: 0.25 }
+];
+
+// دالة إنشاء صف لكل موظف في الجدول
+function renderEmployeeTable() {
+    const tbody = document.getElementById('employeesTableBody');
+    // التأكد من وجود العنصر قبل محاولة الكتابة فيه
+    if (!tbody) return; 
+
+    employeesData.forEach(emp => {
+        const row = tbody.insertRow();
+        row.innerHTML = `
+            <td><strong>${emp.name}</strong></td>
+            <td class="fixed-salary">${emp.initialSalary.toFixed(2)}</td>
+            <td class="fixed-salary">${emp.performanceBonus.toFixed(2)}</td>
+            <td class="fixed-salary">${emp.deductionPer60Min.toFixed(2)}</td>
+            <td><input type="number" id="minutes_${emp.id}" value="0" min="0"></td>
+            <td><input type="number" id="considerations_${emp.id}" value="0" min="0"></td>
+            <td><button class="action-button" onclick="calculateDeductions('${emp.id}')">حساب</button></td>
+            <td class="result-cell" id="result_${emp.id}">0.00 دج</td>
+        `;
+    });
+}
+
+// دالة حساب الخصومات للموظف المحدد
+function calculateDeductions(employeeId) {
+    const employee = employeesData.find(e => e.id === employeeId);
+    
+    // 1. الحصول على المدخلات
+    const delayMinutes = parseFloat(document.getElementById(`minutes_${employeeId}`).value);
+    const considerations = parseInt(document.getElementById(`considerations_${employeeId}`).value);
+    const resultCell = document.getElementById(`result_${employeeId}`);
+    
+    // التحقق من المدخلات
+    if (isNaN(delayMinutes) || delayMinutes < 0 || isNaN(considerations) || considerations < 0) {
+        resultCell.innerHTML = "خطأ في الإدخال";
+        resultCell.style.color = '#dc3545';
+        return;
+    }
+
+    // 2. حساب خصم التأخير الزمني 
+    const delayHours = delayMinutes / 60;
+    const salaryDeduction = delayHours * employee.deductionPer60Min;
+
+    // 3. حساب خصم المردودية (تراكمي ومحدود بـ 100%)
+    let performanceDeduction = 0;
+    
+    if (considerations > 0) {
+        let deductionRate = employee.performanceDeductionRate * considerations; 
+        
+        // الحد الأقصى للخصم هو 100% (4 اعتبارات أو أكثر)
+        if (deductionRate > 1.0) {
+            deductionRate = 1.0; 
+        }
+        
+        performanceDeduction = employee.performanceBonus * deductionRate;
+    }
+    
+    // 4. حساب صافي الدخل
+    const totalInitialIncome = employee.initialSalary + employee.performanceBonus;
+    const totalDeduction = salaryDeduction + performanceDeduction;
+    const netIncome = totalInitialIncome - totalDeduction;
+
+    // 5. عرض النتيجة
+    resultCell.style.color = '#333'; 
+    resultCell.innerHTML = `
+        <span class="net-income">${netIncome.toFixed(2)} دج</span>
+        <span class="total-deduction">خصم كلي: ${totalDeduction.toFixed(2)} دج</span>
+        <span class="deduction-detail">(تأخير: ${salaryDeduction.toFixed(2)} / مردودية: ${performanceDeduction.toFixed(2)})</span>
+    `;
+}
